@@ -43,14 +43,13 @@ jobs:
           docker push $IMAGE_URI
           echo "::set-output name=image::$IMAGE_URI"
       
-      #Bonus Task: Trivy Vulnerability Scan
-      - name: Scan Docker image for vulnerabilities
-        uses: aquasecurity/trivy-action@master
-        with:
-          image-ref: ${{ secrets.ECR_REGISTRY }}/${{ secrets.ECR_REPOSITORY }}:${{ github.sha }}
-          format: 'table'
-          exit-code: '0' # Continue pipeline even if vulnerabilities found
-          ignore-unfixed: true
+      
+      # 5️⃣ Scan Docker image with Trivy
+      - name: Scan Docker Image for Vulnerabilities
+        run: |
+          echo "Scanning $IMAGE_URI with Trivy..."
+          curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh
+          ./trivy image --skip-version-check $IMAGE_URI || true
 
       - name: Install kubectl
         uses: azure/setup-kubectl@v3
