@@ -41,15 +41,23 @@ jobs:
           docker build -t $ECR_REPOSITORY:$TAG .
           docker tag $ECR_REPOSITORY:$TAG $IMAGE_URI
           docker push $IMAGE_URI
-          echo "::set-output name=image::$IMAGE_URI"
+          # echo "::set-output name=image::$IMAGE_URI"
+          echo "image=$IMAGE_URI" >> $GITHUB_OUTPUT
       
       
       # 5️⃣ Scan Docker image with Trivy
-      - name: Scan Docker Image for Vulnerabilities
+      # - name: Scan Docker Image for Vulnerabilities
+      #   run: |
+      #     echo "Scanning $IMAGE_URI with Trivy..."
+      #     curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh
+      #     ./trivy image --skip-version-check $IMAGE_URI || true
+      - name: Scan Docker image with Trivy
+        env:
+          IMAGE_URI: ${{ steps.build-image.outputs.image }}
         run: |
           echo "Scanning $IMAGE_URI with Trivy..."
           curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh
-          ./trivy image --skip-version-check $IMAGE_URI || true
+          ./bin/trivy image --skip-version-check $IMAGE_URI || true
 
       - name: Install kubectl
         uses: azure/setup-kubectl@v3
