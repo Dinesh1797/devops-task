@@ -54,7 +54,7 @@ module "eks" {
  # Correct arguments for public endpoint and IP whitelist
   cluster_endpoint_public_access  = true
   cluster_endpoint_private_access = false
-  cluster_endpoint_public_access_cidrs = ["49.37.203.161/32"]  # Replace with your IP
+  cluster_endpoint_public_access_cidrs = ["0.0.0.0/0"]  # Replace with your IP
 
   
 }
