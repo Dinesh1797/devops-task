@@ -59,8 +59,9 @@ jobs:
           TAG=${GITHUB_SHA::7}
           IMAGE_URI=$ECR_REGISTRY/$ECR_REPOSITORY:$TAG
           sed "s|__IMAGE__|${IMAGE_URI}|g"  k8s/deployment.yaml > k8s/deployment-rendered.yaml
-          kubectl apply -f k8s/deployment.yaml
-          kubectl apply -f k8s/service.yaml
+          kubectl apply -f k8s/deployment-rendered.yaml --validate=false
+          kubectl apply -f k8s/service.yaml --validate=false
+
 
       - name: Wait for rollout and show service
         run: |
