@@ -45,15 +45,10 @@ jobs:
           echo "image=$IMAGE_URI" >> $GITHUB_OUTPUT
       
       
-      # 5️⃣ Scan Docker image with Trivy
-      # - name: Scan Docker Image for Vulnerabilities
-      #   run: |
-      #     echo "Scanning $IMAGE_URI with Trivy..."
-      #     curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh
-      #     ./trivy image --skip-version-check $IMAGE_URI || true
+      #Scan Docker image with Trivy
       - name: Scan Docker image with Trivy
         env:
-          IMAGE_URI: ${{ steps.build-image.outputs.image }}
+          IMAGE_URI: ${{ steps.build-image.outputs.image }}  # ✅ reference correct step ID
         run: |
           echo "Scanning $IMAGE_URI with Trivy..."
           curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh
