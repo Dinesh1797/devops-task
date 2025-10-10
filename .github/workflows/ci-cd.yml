@@ -1,0 +1,67 @@
+name: Build & Deploy to EKS
+
+
+env:
+IMAGE_NAME: hello-app
+
+
+steps:
+- name: Checkout
+uses: actions/checkout@v4
+
+
+- name: Configure AWS credentials
+uses: aws-actions/configure-aws-credentials@v2
+with:
+aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+aws-region: ${{ secrets.AWS_REGION }}
+
+
+- name: Login to ECR
+id: login
+uses: aws-actions/amazon-ecr-login@v1
+
+
+- name: Build, tag, push image to ECR
+env:
+ECR_REGISTRY: ${{ secrets.ECR_REGISTRY }}
+ECR_REPOSITORY: ${{ secrets.ECR_REPOSITORY }}
+run: |
+TAG=${GITHUB_SHA::7}
+IMAGE_URI=$ECR_REGISTRY/$ECR_REPOSITORY:$TAG
+echo "Building image $IMAGE_URI"
+docker build -t $ECR_REPOSITORY:$TAG .
+docker tag $ECR_REPOSITORY:$TAG $IMAGE_URI
+docker push $IMAGE_URI
+echo "::set-output name=image::$IMAGE_URI"
+
+
+- name: Install kubectl
+uses: azure/setup-kubectl@v3
+with:
+version: '1.26.0'
+
+
+- name: Update kubeconfig for EKS
+run: |
+aws eks update-kubeconfig --name ${{ secrets.EKS_CLUSTER_NAME }} --region ${{ secrets.AWS_REGION }}
+
+
+- name: Render k8s manifest and deploy
+env:
+IMAGE_URI: ${{ steps.build-and-deploy.outputs.image }}
+run: |
+# Replace placeholder in deployment.yaml with actual image URI
+TAG=${GITHUB_SHA::7}
+IMAGE_URI=$ECR_REGISTRY/$ECR_REPOSITORY:$TAG
+sed "s|__IMAGE__|${IMAGE_URI}|g" k8s/deployment.yaml > k8s/deployment-rendered.yaml
+kubectl apply -f k8s/deployment-rendered.yaml
+kubectl apply -f k8s/service.yaml
+
+
+- name: Wait for rollout and show service
+run: |
+kubectl rollout status deployment/hello-deployment --timeout=120s
+kubectl get pods -l app=hello -o wide
+kubectl get svc hello-service -o wide
